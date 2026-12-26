@@ -1,0 +1,190 @@
+import JSZip from "jszip";
+import { account } from "../../lib/auth";
+import { local, token, hash, matches, check, InputError } from "../../lib/core";
+import {
+  cleanup,
+  store,
+  find,
+  list,
+  remove,
+  download,
+} from "../../lib/storage";
+
+const json = (data) =>
+  Response.json(data, { headers: { "Cache-Control": "no-store" } });
+const active = (d) => d && Date.parse(d.expires) > Date.now();
+const view = ({ owner, secret, ...d }) => ({ ...d, locked: !!secret });
+const max = 40 * 1024 * 1024;
+const expiry = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
+
+export async function GET(req) {
+  if (
+    !process.env.CRON_SECRET ||
+    req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
+  )
+    return new Response(null, { status: 403 });
+  await cleanup();
+  return json({ ok: true });
+}
+async function bundle(form, user, invite) {
+  const files = form.getAll("file");
+  const size = files.reduce((n, f) => n + f.size, 0);
+  check(
+    size > 0 && size <= max && files.length <= 100,
+    "Choose up to 100 files totalling 40 MB or less.",
+  );
+  const password = invite ? "" : form.get("password") || "";
+  check(
+    !password || (password.length >= 6 && password.length <= 128),
+    "Use 6 to 128 characters for the password.",
+  );
+  const hours = invite ? 24 : Number(form.get("hours"));
+  const cap = invite ? 0 : Number(form.get("cap"));
+  check(
+    [1, 24, 168].includes(hours) && [0, 1, 5, 10].includes(cap),
+    "Invalid link settings.",
+  );
+  const zip = new JSZip();
+  const entries = [];
+  for (const f of files) {
+    const name = f.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_");
+    check(
+      name &&
+        ![".", ".."].includes(name) &&
+        !entries.some((e) => e.name.toLowerCase() === name.toLowerCase()),
+      "Use unique filenames for each file.",
+    );
+    zip.file(name, await f.arrayBuffer());
+    entries.push({ name, size: f.size });
+  }
+  const drop = {
+    id: token(),
+    owner: invite?.owner || user.id,
+    invite: invite?.id || null,
+    files: entries,
+    size,
+    downloads: 0,
+    cap,
+    secret: password ? await hash(password) : null,
+    expires: expiry(hours),
+    name:
+      files.length === 1
+        ? entries[0].name
+        : entries[0].name + " + " + (files.length - 1) + " more",
+  };
+  const bytes = await zip.generateAsync({ type: "nodebuffer" });
+  if (invite) check(active(await find(invite.id)), "Request closed.");
+  await store(drop, bytes);
+  if (invite) {
+    await remove(invite.id);
+    return json({ sent: true });
+  }
+  return json({ drop: view(drop) });
+}
+export async function POST(req) {
+  try {
+    check(req.headers.get("x-drop") === "1", "Invalid request.");
+    check(
+      Number(req.headers.get("content-length")) < max + 1024 * 1024,
+      "Upload exceeds 40 MB.",
+    );
+    const form = await req.formData();
+    const { action, id, password = "", index } = Object.fromEntries(form);
+    if (
+      [
+        "register",
+        "recover",
+        "verify",
+        "reset",
+        "forgot",
+        "login",
+        "resend",
+        "logout",
+      ].includes(action)
+    )
+      return json(await account(action, Object.fromEntries(form)));
+    if (["open", "download", "deliver", "request"].includes(action)) {
+      check(/^[a-f0-9]{48}$/.test(id), "Invalid link.");
+      const d = await find(id);
+      check(active(d), "This link has expired or been revoked.");
+      if (action === "request" || action === "deliver") {
+        check(!d.size, "Request unavailable.");
+        return action === "request"
+          ? json({ ready: true })
+          : await bundle(form, null, d);
+      }
+      check(d.size && (!d.cap || d.downloads < d.cap), "Download unavailable.");
+      if (d.secret && !password) return json({ locked: true });
+      check(
+        !d.secret ||
+          (password.length <= 128 && (await matches(password, d.secret))),
+        "Incorrect password.",
+      );
+      if (action === "open") return json({ drop: view(d) });
+      check(
+        index === "all" || (/^\d+$/.test(index) && d.files[index]),
+        "File unavailable.",
+      );
+      const bytes = await download(id, d.downloads);
+      check(bytes, "Please try again.");
+      const data =
+        index === "all"
+          ? bytes
+          : await (
+              await JSZip.loadAsync(
+                Buffer.isBuffer(bytes) ? bytes : await bytes.arrayBuffer(),
+              )
+            )
+              .file(d.files[index].name)
+              .async("nodebuffer");
+      return new Response(data, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Disposition": "attachment",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+    const user = await account();
+    if (action === "home") {
+      if (!user) return json({ page: "login", local });
+      await cleanup();
+      return json({
+        local,
+        name: user.name || user.email,
+        email: user.email,
+        drops: (await list(user.id)).filter(active).map(view),
+      });
+    }
+    check(user, "Sign in again to continue.");
+    if (action === "receive") {
+      const id = token();
+      await store({
+        id,
+        owner: user.id,
+        size: 0,
+        name: "File request",
+        expires: expiry(1),
+        downloads: 0,
+      });
+      return json({ id });
+    }
+    if (action === "upload") return await bundle(form, user);
+    if (action === "revoke") {
+      check((await find(id))?.owner === user.id, "Link unavailable.");
+      await remove(id);
+      return json({ ok: true });
+    }
+    throw new InputError("Unknown action.");
+  } catch (e) {
+    return Response.json(
+      {
+        error:
+          e instanceof InputError
+            ? e.message
+            : "Request failed. Check your server settings or try again.",
+      },
+      { status: 400 },
+    );
+  }
+}

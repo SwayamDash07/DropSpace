@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" width="960" height="410">
+<defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#5471cd" d="M0 0 6 3 0 6Z"/></marker></defs>
+<rect width="960" height="410" rx="20" fill="#f5f8ff"/>
+<g font-family="Arial,sans-serif" fill="#152340">
+<text x="38" y="48" font-size="23" font-weight="700">DropSpace  /  Cloud architecture</text>
+<g stroke="#5471cd" stroke-width="2" fill="none" marker-end="url(#tip)"><path d="M235 220H345"/><path d="M575 220H690"/><path d="M575 199H628V115H690"/><path d="M575 242H628V325H690"/></g>
+<g fill="white" stroke="#c9d6fa"><rect x="35" y="160" width="200" height="120" rx="14"/><rect x="690" y="70" width="235" height="90" rx="14"/><rect x="690" y="175" width="235" height="90" rx="14"/><rect x="690" y="280" width="235" height="90" rx="14"/></g>
+<rect x="345" y="150" width="230" height="140" rx="14" fill="#305af0"/>
+<g text-anchor="middle" font-size="16"><g font-size="19" font-weight="bold"><text x="135" y="199">React browser</text><text x="808" y="108">Supabase Auth</text><text x="808" y="213">PostgreSQL</text><text x="808" y="318">Supabase Storage</text><text x="460" y="192" fill="white">Next.js API</text></g>
+<text x="135" y="230">Sender dashboard</text><text x="135" y="253">Guest link or QR</text><text x="290" y="209">HTTPS</text><g fill="white"><text x="460" y="223">Access checks</text><text x="460" y="246">ZIP and expiry logic</text></g>
+<text x="808" y="135">Accounts and email codes</text><text x="808" y="240">Ownership and link rules</text><text x="808" y="345">Private ZIP files</text></g></g></svg>

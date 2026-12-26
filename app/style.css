@@ -1,0 +1,434 @@
+@import "tailwindcss";
+:root {
+  --blue: #305af0;
+  --ink: #14203d;
+  --muted: #63718b;
+  --line: #e1e7f1;
+}
+body {
+  font:
+    15px/1.5 "Segoe UI",
+    Arial,
+    sans-serif;
+  background: #f6f8fc;
+  color: var(--ink);
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+nav,
+main {
+  width: min(1040px, 92%);
+  margin: auto;
+}
+nav,
+.brand,
+button,
+.row,
+.bar,
+.hero,
+.stats .card,
+.expiry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+nav,
+.bar,
+.hero {
+  justify-content: space-between;
+}
+nav {
+  height: 76px;
+}
+.brand {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  gap: 9px;
+}
+.brand span,
+.avatar,
+.tile {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  background: var(--blue);
+  color: white;
+}
+.avatar,
+.tile,
+.active {
+  background: #edf2ff;
+  color: var(--blue);
+}
+.avatar {
+  border-radius: 50%;
+  font-weight: 700;
+}
+main {
+  padding: 36px 0 60px;
+}
+button {
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 12px 19px;
+  background: var(--blue);
+  color: white;
+  border-radius: 10px;
+  transition: 0.15s;
+}
+button:hover {
+  filter: brightness(0.93);
+}
+button:disabled {
+  cursor: wait;
+}
+button svg {
+  width: 18px;
+  height: 18px;
+}
+.secondary {
+  color: var(--ink);
+  background: white;
+  border: 1px solid #d6dff3;
+}
+.plain,
+.text {
+  background: transparent;
+  color: var(--muted);
+  padding: 9px;
+}
+.plain:hover {
+  background: #eff3fc;
+  color: var(--blue);
+}
+.text {
+  color: var(--blue);
+  font-size: 14px;
+  display: inline-flex;
+  padding: 0;
+}
+.text:hover {
+  text-decoration: underline;
+}
+.right {
+  display: block;
+  margin: 12px 0 0 auto;
+}
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.17;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: 38px;
+}
+h2 {
+  font-size: 26px;
+}
+b,
+strong {
+  font-weight: 600;
+}
+p,
+small,
+.center {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+p {
+  margin-top: 8px;
+}
+small {
+  font-size: 13px;
+}
+.card,
+.hero {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px 9px #12346a04;
+}
+.hero,
+aside {
+  background: linear-gradient(118deg, #edf4ff, #dbe8ff);
+  border-color: #d7e4ff;
+  overflow: hidden;
+}
+.hero {
+  padding: 0 42px;
+  height: 225px;
+}
+.hero p,
+aside p {
+  color: #465979;
+  font-size: 16px;
+}
+.hero img {
+  width: 38%;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 22px 0;
+}
+.stats .card {
+  padding: 22px 26px;
+  gap: 17px;
+}
+.stats h2 {
+  margin-top: 4px;
+  font-size: 24px;
+}
+.tile {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+.stats .tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.stats .card:nth-child(2) .tile {
+  color: #09816e;
+  background: #e2f8f3;
+}
+.stats .card:last-child .tile,
+.violet {
+  color: #8150da;
+  background: #f1ebff;
+}
+.gold {
+  background: #fff2dc;
+  color: #c57b09;
+}
+.bar {
+  padding: 19px 26px;
+}
+.bar h2 {
+  font-size: 21px;
+}
+.bar button {
+  padding: 7px 13px;
+  font-size: 13px;
+}
+.row {
+  border-top: 1px solid #ebeff5;
+  padding: 12px 0;
+}
+.transfer {
+  padding: 17px 26px;
+  gap: 15px;
+}
+.expiry {
+  width: 220px;
+  gap: 6px;
+}
+.expiry svg {
+  width: 15px;
+}
+.empty,
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 42px 12px;
+}
+.empty svg,
+.picker svg {
+  color: var(--blue);
+  margin-bottom: 6px;
+}
+.empty p {
+  margin: 0;
+}
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+  max-width: 945px;
+  margin: 7vh auto;
+  overflow: hidden;
+}
+aside {
+  padding: 55px 42px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+aside p {
+  max-width: 290px;
+  margin: 16px 0;
+}
+aside img {
+  width: 110%;
+  margin: 14px 0 18px -5%;
+}
+.auth form {
+  padding: 55px;
+  align-self: center;
+}
+.auth h2 {
+  font-size: 30px;
+}
+label {
+  display: block;
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+input:not([hidden]),
+select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid #d5ddea;
+  padding: 12px;
+  margin-top: 7px;
+  font-size: 15px;
+  font-weight: 400;
+  background: white;
+}
+input:focus,
+select:focus {
+  outline: 2px solid #95afff;
+}
+input[readonly] {
+  margin: 0;
+}
+.center {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 14px;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #101c3d66;
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+}
+.panel {
+  width: min(92vw, 470px);
+  padding: 32px;
+  margin: 8vh auto;
+  position: relative;
+}
+.overlay .panel {
+  margin: 0;
+  max-height: 94dvh;
+  overflow: auto;
+}
+.close {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+}
+.picker {
+  border: 1.5px dashed #9bb4ff;
+  padding: 22px;
+  border-radius: 14px;
+  margin: 20px 0 6px;
+  background: #f6f9ff;
+}
+.picker label {
+  cursor: pointer;
+  color: var(--blue);
+  margin: 0;
+}
+.error {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #a32939;
+  width: max-content;
+  max-width: 90vw;
+}
+.progress {
+  position: fixed;
+  top: 0;
+  height: 3px;
+  background: var(--blue);
+  width: 100%;
+}
+[role="status"] {
+  color: #087666;
+}
+@media (max-width: 760px) {
+  .auth {
+    display: block;
+    max-width: 460px;
+  }
+  aside,
+  .hero img,
+  .expiry {
+    display: none;
+  }
+  .auth form,
+  .panel {
+    padding: 28px 22px;
+  }
+  .hero {
+    height: auto;
+    padding: 28px 18px;
+  }
+  button {
+    padding: 11px;
+    font-size: 13px;
+  }
+  .stats {
+    gap: 6px;
+    margin: 14px 0;
+  }
+  .stats .card {
+    display: block;
+    padding: 12px 8px;
+  }
+  .stats .tile {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 6px;
+  }
+  .stats h2 {
+    font-size: 18px;
+  }
+  small {
+    font-size: 12px;
+  }
+  .bar,
+  .transfer {
+    padding: 14px 10px;
+    gap: 5px;
+  }
+  .bar button {
+    padding: 6px;
+  }
+  .bar h2 {
+    font-size: 18px;
+  }
+  main {
+    padding-top: 20px;
+  }
+  h1 {
+    font-size: 30px;
+  }
+  nav {
+    height: 65px;
+  }
+}
