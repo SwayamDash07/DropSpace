@@ -3,6 +3,8 @@ import { account } from "../../lib/auth";
 import { local, token, hash, matches, check, InputError } from "../../lib/core";
 import {
   cleanup,
+  historyFor,
+  forget,
   stage,
   stagedFiles,
   purgeStaging,
@@ -188,6 +190,12 @@ export async function POST(req) {
       });
     }
     check(user, "Sign in again to continue.");
+    if (action === "history")
+      return json(await historyFor(user.id, Number(form.get("offset"))));
+    if (action === "forget") {
+      await forget(user.id, String(id).split(","));
+      return json({ ok: true });
+    }
     if (action === "receive") {
       const id = token();
       await store({

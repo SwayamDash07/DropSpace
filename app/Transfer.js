@@ -202,11 +202,23 @@ export function Recipient({ user, run }) {
     [password, unlock] = useState("");
   const id = user.link;
   useEffect(() => {
-    run(async () => set(await api(user.receive ? "request" : "open", { id })));
+    run(async () => {
+      try {
+        set(await api(user.receive ? "request" : "open", { id }));
+      } catch (error) {
+        set({ unavailable: error.message });
+      }
+    });
   }, []);
   return (
     <section className="card panel">
-      {result.ready ? (
+      {result.unavailable ? (
+        <div role="alert">
+          <h2>Transfer unavailable</h2>
+          <p>{result.unavailable}</p>
+          <p>Ask the sender for a new link.</p>
+        </div>
+      ) : result.ready ? (
         <Upload run={run} invite={id} done={() => set({ sent: true })} />
       ) : result.sent ? (
         <h2>Files delivered</h2>

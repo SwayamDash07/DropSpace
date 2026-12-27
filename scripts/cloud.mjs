@@ -32,7 +32,7 @@ const pass = randomBytes(14).toString("hex");
 const env = process.env;
 const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
 const admin = client.auth.admin;
-const email = "maya" + Date.now() + "@example.com";
+const email = "swayam" + Date.now() + "@example.com";
 let uid;
 const sample = (name) => ({
   name,
@@ -48,7 +48,7 @@ try {
     type: "signup",
     email,
     password: pass,
-    options: { data: { name: "Maya Patel" } },
+    options: { data: { name: "Swayam" } },
   });
   if (error) throw error;
   uid = data.user.id;
@@ -56,7 +56,7 @@ try {
   await waiting.goto(base);
   await btn("Create account", waiting);
   await waiting.locator("[type=email]").fill(email);
-  await field("name", "Maya Patel", waiting);
+  await field("name", "Swayam", waiting);
   await field("password", pass, waiting);
   await waiting.route("**/api", (route) =>
     route.request().postData()?.includes("register")
@@ -71,7 +71,7 @@ try {
   const redirect = new URL(confirmation.headers().location);
   await p.goto("about:blank");
   await p.goto(base + "/" + redirect.hash);
-  await see("Hi, Maya");
+  await see("Hi, Swayam");
   await see("Successfully signed in.", waiting);
   await see("You may close this page.", waiting);
   await waiting.close();
@@ -117,6 +117,14 @@ try {
   await see("Lab observations.csv");
   await q.goto(first);
   await see("This link has expired or been revoked.", q);
+  await btn("History");
+  await see("Deleted");
+  await p.locator(".past input").first().check();
+  await btn("Delete selected");
+  await btn("Delete permanently");
+  await see("No history yet");
+  await btn("All");
+  await see("Lab observations.csv");
   await btn("Sign out");
   await see("Signed out successfully.");
   console.log("Transfers passed");

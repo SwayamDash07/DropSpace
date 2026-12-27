@@ -14,6 +14,7 @@ import {
   LockKeyhole,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import History from "./History";
 import { api } from "./apiClient";
 import { Upload, Downloads, size, Icon } from "./Transfer";
 
@@ -46,6 +47,15 @@ export default function Dashboard({ user, run, home, fail }) {
     [drop, select] = useState({}),
     [tab, switchTo] = useState("All");
   const id = drop.id;
+  useEffect(() => {
+    const next = Math.min(...user.drops.map((row) => Date.parse(row.expires)));
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(
+      () => home().catch(() => fail("Refresh to update transfers.")),
+      Math.max(3000, next - Date.now() + 1000),
+    );
+    return () => clearTimeout(timer);
+  }, [user.drops]);
   useEffect(() => {
     if (modal !== "receive") return;
     const timer = setInterval(async () => {
@@ -127,20 +137,29 @@ export default function Dashboard({ user, run, home, fail }) {
       </div>
       <section className="card history">
         <div className="bar">
-          <h2>Transfers</h2>
+          <h2>{tab === "History" ? "History" : "Transfers"}</h2>
           <div className="flex gap-1">
-            {["All", "Sent", "Received"].map((t) => (
+            {["All", "Sent", "Received", "History"].map((t) => (
               <button
                 key={t}
                 className={tab === t ? "active" : "plain"}
-                onClick={() => switchTo(t)}
+                onClick={() => {
+                  if (t === "History")
+                    run(async () => {
+                      await home();
+                      switchTo(t);
+                    });
+                  else switchTo(t);
+                }}
               >
                 {t}
               </button>
             ))}
           </div>
         </div>
-        {!visible.length ? (
+        {tab === "History" ? (
+          <History key={user.email} run={run} fail={fail} drops={user.drops} />
+        ) : !visible.length ? (
           <div className="empty">
             <Inbox size={35} />
             <b>No transfers here yet</b>
@@ -225,7 +244,10 @@ export default function Dashboard({ user, run, home, fail }) {
             ) : modal === "delete" ? (
               <>
                 <h2>Delete transfer?</h2>
-                <p>This removes the files and revokes access immediately.</p>
+                <p>
+                  This deletes the files and disables the link. A record stays
+                  in History.
+                </p>
                 <button className="mt-6" onClick={remove}>
                   Delete transfer
                 </button>
