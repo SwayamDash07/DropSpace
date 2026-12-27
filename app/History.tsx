@@ -1,13 +1,18 @@
+import type { Props, Drop, Archive } from "../lib/types";
 import { useEffect, useState } from "react";
 import { History as HistoryIcon, Trash2, X } from "lucide-react";
 import { api } from "./apiClient";
 import { Icon, size } from "./Transfer";
 
-export default function History({ run, fail, drops }) {
+export default function History({
+  run,
+  fail,
+  drops,
+}: Pick<Props, "run" | "fail"> & { drops: Drop[] }) {
   const [offset, page] = useState(0),
-    [data, load] = useState(null),
-    [selected, choose] = useState([]),
-    [pending, confirm] = useState([]);
+    [data, load] = useState<Archive | null>(null),
+    [selected, choose] = useState<string[]>([]),
+    [pending, confirm] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     api("history", { offset })

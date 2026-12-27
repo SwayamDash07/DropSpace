@@ -1,23 +1,24 @@
+import type { Database } from "./types";
 import fs from "node:fs";
 import { hash, matches, check, token } from "./core";
-export function read() {
+export function read(): Database {
   fs.mkdirSync("data/files", { recursive: true });
   return fs.existsSync("data/demo.json")
     ? JSON.parse(fs.readFileSync("data/demo.json", "utf8"))
     : { users: [], drops: [] };
 }
-export function save(db) {
+export function save(db: Database) {
   fs.writeFileSync("data/demo.json", JSON.stringify(db));
 }
 export async function demoAuth(
-  action,
-  { email, password, name, origin, access },
-  session,
+  action: string,
+  { email, password, name, origin, access }: Record<string, string>,
+  session?: string,
 ) {
   const db = read();
   let user = db.users.find((u) => u.email === email);
   const current = db.users.find(
-    (u) => session && u.session === session && u.until > Date.now(),
+    (u) => session && u.session === session && u.until! > Date.now(),
   );
   if (action === "current") return current;
   if (action === "logout") {
@@ -57,7 +58,7 @@ export async function demoAuth(
   user = db.users.find((u) => access && u.ticket === access);
   check(
     user &&
-      user.expiry > Date.now() &&
+      user.expiry! > Date.now() &&
       !!user.verified === (action === "recover"),
     "Request a new link.",
   );

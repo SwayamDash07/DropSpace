@@ -13,15 +13,15 @@ for (const page of [p, q]) {
   page.on("pageerror", (e) => console.log(e.message));
 }
 const base = "http://127.0.0.1:3000";
-const btn = (name, page = p) =>
+const btn = (name: string, page = p) =>
   page.getByRole("button", { name, exact: true }).click();
-const field = (name, value, page = p) =>
+const field = (name: string, value: string, page = p) =>
   page.locator('[name="' + name + '"]').fill(value);
-const see = (text, page = p) => (
+const see = (text: string, page = p) => (
   console.log(text),
   page.getByText(text, { exact: true }).first().waitFor()
 );
-const shot = async (name, page = p) => {
+const shot = async (name: string, page = p) => {
   await page.waitForTimeout(180);
   if (name === "dashboard")
     await page.screenshot({ path: "docs/cloud.png", fullPage: true });
@@ -30,16 +30,16 @@ import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 const pass = randomBytes(14).toString("hex");
 const env = process.env;
-const client = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY);
+const client = createClient(env.SUPABASE_URL!, env.SUPABASE_SECRET_KEY!);
 const admin = client.auth.admin;
 const email = "swayam" + Date.now() + "@example.com";
 let uid;
-const sample = (name) => ({
+const sample = (name: string) => ({
   name,
   mimeType: "text/plain",
   buffer: Buffer.from("Session,Room\nNetworks,202\n"),
 });
-const send = (files, page = p) =>
+const send = (files: string | ReturnType<typeof sample>[], page = p) =>
   page.locator("[type=file]").first().setInputFiles(files);
 const link = () => p.locator("input[readonly]").inputValue();
 try {
@@ -161,12 +161,13 @@ try {
   await btn("Sign in");
   await see("Lab observations.csv");
   console.log("Recovery passed");
-} catch (e) {
+} catch (error) {
+  const e = error as Error & { status?: number; code?: string };
   console.log(
     e.name,
     e.status,
     e.code,
-    e.stack?.match(/cloud.mjs:\d+/)?.[0],
+    e.stack?.match(/cloud.mts:\d+/)?.[0],
     await p.getByRole("alert").allTextContents(),
     await q.getByRole("alert").allTextContents(),
   );
@@ -178,7 +179,7 @@ try {
       .from("drops")
       .select("id,size")
       .eq("owner", uid);
-    const ids = data.filter((d) => d.size).map((d) => d.id);
+    const ids = data!.filter((d) => d.size).map((d) => d.id);
     if (ids.length) await client.storage.from("drops").remove(ids);
     await client.from("drops").delete().eq("owner", uid);
     const result = await admin.deleteUser(uid);

@@ -1,3 +1,5 @@
+import type { Props, Drop, Receipt } from "../lib/types";
+
 import { useState, useEffect } from "react";
 import {
   Download,
@@ -11,11 +13,11 @@ import {
 } from "lucide-react";
 import { api } from "./apiClient";
 
-export const size = (n) =>
+export const size = (n: number) =>
   n >= 1048576
     ? (n / 1048576).toFixed(1) + " MB"
     : Math.max(1, Math.ceil(n / 1024)) + " KB";
-export function Icon({ name }) {
+export function Icon({ name }: { name: string }) {
   const img = /\.(png|jpeg|jpg|webp)$/i.test(name);
   const archive = /\.zip/i.test(name);
   const Glyph = img ? Image : archive ? FileArchive : FileText;
@@ -25,12 +27,20 @@ export function Icon({ name }) {
     </span>
   );
 }
-export function Upload({ run, invite, done }) {
-  const [files, set] = useState([]);
-  function add(items) {
+export function Upload({
+  run,
+  invite,
+  done,
+}: Pick<Props, "run"> &
+  (
+    | { invite?: undefined; done: (drop: Drop) => Promise<void> }
+    | { invite: string; done: () => void }
+  )) {
+  const [files, set] = useState<File[]>([]);
+  function add(items: FileList) {
     set([...files, ...Array.from(items)]);
   }
-  function submit(e) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     run(async () => {
@@ -42,7 +52,7 @@ export function Upload({ run, invite, done }) {
         { ...fields, id: invite || "" },
         files,
       );
-      await done(result.drop);
+      await done(result.drop!);
     });
   }
   return (
@@ -71,7 +81,7 @@ export function Upload({ run, invite, done }) {
               multiple
               hidden
               onChange={(e) => {
-                add(e.target.files);
+                add(e.target.files!);
                 e.target.value = "";
               }}
             />
@@ -84,7 +94,7 @@ export function Upload({ run, invite, done }) {
               multiple
               hidden
               onChange={(e) => {
-                add(e.target.files);
+                add(e.target.files!);
                 e.target.value = "";
               }}
             />
@@ -147,14 +157,23 @@ export function Upload({ run, invite, done }) {
     </form>
   );
 }
-export function Downloads({ drop, run, password = "", home }) {
-  function get(index) {
+export function Downloads({
+  drop,
+  run,
+  password = "",
+  home,
+}: Pick<Props, "run"> & {
+  drop: Drop;
+  password?: string;
+  home?: () => unknown;
+}) {
+  function get(index: number | "all") {
     run(async () => {
       const blob = await api("download", { id: drop.id, index, password });
       if (!(blob instanceof Blob)) throw Error("Password required.");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = index === "all" ? "DropSpace.zip" : drop.files[index].name;
+      a.download = index === "all" ? "DropSpace.zip" : drop.files![index].name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       if (home) await home();
@@ -163,19 +182,19 @@ export function Downloads({ drop, run, password = "", home }) {
   return (
     <>
       <h2>
-        {drop.files.length === 1
+        {drop.files!.length === 1
           ? "Your file is ready"
           : "Your files are ready"}
       </h2>
       <p>
-        {drop.files.length} {drop.files.length === 1 ? "file" : "files"} ·{" "}
+        {drop.files!.length} {drop.files!.length === 1 ? "file" : "files"} ·{" "}
         {size(drop.size)}
         {drop.cap
           ? " · " + (drop.cap - drop.downloads) + " downloads left"
           : ""}
       </p>
       <div className="my-5 max-h-64 overflow-auto">
-        {drop.files.map((f, i) => (
+        {drop.files!.map((f, i) => (
           <div className="row" key={i}>
             <Icon name={f.name} />
             <b className="flex-1 truncate">{f.name}</b>
@@ -197,16 +216,16 @@ export function Downloads({ drop, run, password = "", home }) {
     </>
   );
 }
-export function Recipient({ user, run }) {
-  const [result, set] = useState({}),
+export function Recipient({ user, run }: Props) {
+  const [result, set] = useState<Receipt>({}),
     [password, unlock] = useState("");
-  const id = user.link;
+  const id = user.link!;
   useEffect(() => {
     run(async () => {
       try {
         set(await api(user.receive ? "request" : "open", { id }));
       } catch (error) {
-        set({ unavailable: error.message });
+        set({ unavailable: (error as Error).message });
       }
     });
   }, []);
@@ -250,7 +269,7 @@ export function Recipient({ user, run }) {
           home={() =>
             set({
               ...result,
-              drop: { ...result.drop, downloads: result.drop.downloads + 1 },
+              drop: { ...result.drop!, downloads: result.drop!.downloads + 1 },
             })
           }
         />

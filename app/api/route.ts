@@ -1,3 +1,5 @@
+import type { NextRequest } from "next/server";
+import type { Stored, Identity, Entry } from "../../lib/types";
 import JSZip from "jszip";
 import { account } from "../../lib/auth";
 import { local, token, hash, matches, check, InputError } from "../../lib/core";
@@ -15,14 +17,16 @@ import {
   download,
 } from "../../lib/storage";
 
-const json = (data) =>
+const json = (data: unknown) =>
   Response.json(data, { headers: { "Cache-Control": "no-store" } });
-const active = (d) => d && Date.parse(d.expires) > Date.now();
-const view = ({ owner, secret, ...d }) => ({ ...d, locked: !!secret });
+const active = (d: Stored | null | undefined): d is Stored =>
+  d! && Date.parse(d.expires) > Date.now();
+const view = ({ owner, secret, ...d }: Stored) => ({ ...d, locked: !!secret });
 const max = 40 * 1024 * 1024;
-const expiry = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
+const expiry = (hours: number) =>
+  new Date(Date.now() + hours * 3600000).toISOString();
 
-export async function GET(req) {
+export async function GET(req: NextRequest) {
   if (
     !process.env.CRON_SECRET ||
     req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
@@ -32,20 +36,20 @@ export async function GET(req) {
   await purgeStaging();
   return json({ ok: true });
 }
-async function bundle(form, user, invite) {
+async function bundle(form: FormData, user: Identity | null, invite?: Stored) {
   const files = form.has("part")
     ? await stagedFiles(
-        invite?.id || user.id,
-        form.get("part"),
-        form.get("manifest"),
+        invite?.id || user!.id,
+        form.get("part") as string,
+        form.get("manifest") as string,
       )
-    : form.getAll("file");
+    : (form.getAll("file") as File[]);
   const size = files.reduce((n, f) => n + f.size, 0);
   check(
     size > 0 && size <= max && files.length <= 100,
     "Choose up to 100 files totalling 40 MB or less.",
   );
-  const password = invite ? "" : form.get("password") || "";
+  const password = invite ? "" : (form.get("password") as string) || "";
   check(
     !password || (password.length >= 6 && password.length <= 128),
     "Use 6 to 128 characters for the password.",
@@ -57,7 +61,7 @@ async function bundle(form, user, invite) {
     "Invalid link settings.",
   );
   const zip = new JSZip();
-  const entries = [];
+  const entries: Entry[] = [];
   for (const f of files) {
     const name = f.name.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_");
     check(
@@ -71,7 +75,7 @@ async function bundle(form, user, invite) {
   }
   const drop = {
     id: token(),
-    owner: invite?.owner || user.id,
+    owner: invite?.owner || user!.id,
     invite: invite?.id || null,
     files: entries,
     size,
@@ -93,7 +97,7 @@ async function bundle(form, user, invite) {
   }
   return json({ drop: view(drop) });
 }
-export async function POST(req) {
+export async function POST(req: NextRequest) {
   try {
     check(req.headers.get("x-drop") === "1", "Invalid request.");
     check(
@@ -101,7 +105,12 @@ export async function POST(req) {
       "Upload exceeds 40 MB.",
     );
     const form = await req.formData();
-    const { action, id, password = "", index } = Object.fromEntries(form);
+    const {
+      action,
+      id,
+      password = "",
+      index,
+    } = Object.fromEntries(form) as Record<string, string>;
     if (action === "stage") {
       if (id) {
         const invite = await find(id);
@@ -129,7 +138,7 @@ export async function POST(req) {
     )
       return json(
         await account(action, {
-          ...Object.fromEntries(form),
+          ...(Object.fromEntries(form) as Record<string, string>),
           origin: req.nextUrl.origin,
         }),
       );
@@ -152,7 +161,8 @@ export async function POST(req) {
       );
       if (action === "open") return json({ drop: view(d) });
       check(
-        index === "all" || (/^\d+$/.test(index) && d.files[index]),
+        index === "all" ||
+          (/^\d+$/.test(index) && d.files![index as `${number}`]),
         "File unavailable.",
       );
       const bytes = await download(id, d.downloads);
@@ -165,10 +175,10 @@ export async function POST(req) {
                 Buffer.isBuffer(bytes) ? bytes : await bytes.arrayBuffer(),
               )
             )
-              .file(d.files[index].name)
+              .file(d.files![index as `${number}`].name)!
               .async("nodebuffer");
       return new Response(
-        (data instanceof Blob ? data : new Blob([data])).stream(),
+        (data instanceof Blob ? data : new Blob([data as BlobPart])).stream(),
         {
           headers: {
             "Content-Type": "application/octet-stream",

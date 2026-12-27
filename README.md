@@ -2,7 +2,7 @@
 
 Share a folder with one temporary link, or scan a QR code to send files back to another device. Guests can upload or download without creating an account.
 
-**Next.js 16 / React 19 / Tailwind CSS / Supabase**
+**Next.js 16 / TypeScript / React 19 / Tailwind CSS / Supabase**
 
 [Live app](https://dropspace-nu.vercel.app) · [Quick start](#quick-start) · [Cloud architecture](#cloud-architecture) · [Supabase setup](#use-supabase) · [Screenshots and test results](docs/report.md)
 
@@ -83,14 +83,14 @@ Open **History** beside Sent and Received to see [deleted and expired transfers]
 
 The [assignment report](docs/report.md) includes screenshots, the architecture diagram and the design for 10,000 concurrent users.
 
-To reproduce the browser test with Chrome installed, start the local demo production build using `npm run build` and `npm start -- -H 127.0.0.1 -p 3100`. In another terminal run `node scripts/test.mjs`. This creates a fictional account, exercises two browser contexts and replaces the screenshots.
+To reproduce the browser test with Chrome installed, start the local demo production build using `npm run build` and `npm start -- -H 127.0.0.1 -p 3100`. In another terminal run `node scripts/test.mts`. This creates a fictional account, exercises two browser contexts and replaces the screenshots.
 
 | Path | Responsibility |
 | --- | --- |
 | app | React screens, Tailwind styles and API route |
-| lib/auth.js | Supabase account flows and session cookies |
-| lib/storage.js | Transfer metadata, private archives and cleanup |
-| lib/demo.js | Local account simulation |
+| lib/auth.ts | Supabase account flows and session cookies |
+| lib/storage.ts | Transfer metadata, private archives and cleanup |
+| lib/demo.ts | Local account simulation |
 | supabase | Database and bucket setup |
 | scripts | Chrome integration test |
 | docs | Report and evidence |
@@ -98,6 +98,6 @@ To reproduce the browser test with Chrome installed, start the local demo produc
 
 ## Hosted integration test
 
-With the cloud server running at http://127.0.0.1:3000, run `node --env-file=.env.local scripts/cloud.mjs` from the project directory. Use a dedicated test project. The script creates a temporary fictional account, generates tokens through the Supabase admin API, checks protected file transfers and recovery, and removes its test records. The [cloud dashboard](docs/cloud.png) was captured during this run. No email is sent by this test.
+With the cloud server running at http://127.0.0.1:3000, run `node --env-file=.env.local scripts/cloud.mts` from the project directory. Use a dedicated test project. The script creates a temporary fictional account, generates tokens through the Supabase admin API, checks protected file transfers and recovery, and removes its test records. The [cloud dashboard](docs/cloud.png) was captured during this run. No email is sent by this test.
 
 For a live inbox demonstration with the default Supabase mail service, use an email belonging to a project team member. Configure custom SMTP before opening registration to other addresses.

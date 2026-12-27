@@ -1,3 +1,4 @@
+import type { Props, Drop } from "../lib/types";
 import { useEffect, useState } from "react";
 import {
   QrCode,
@@ -18,7 +19,7 @@ import History from "./History";
 import { api } from "./apiClient";
 import { Upload, Downloads, size, Icon } from "./Transfer";
 
-function Share({ url }) {
+function Share({ url }: { url: string }) {
   const [copied, set] = useState(false);
   async function copy() {
     try {
@@ -42,20 +43,20 @@ function Share({ url }) {
     </>
   );
 }
-export default function Dashboard({ user, run, home, fail }) {
+export default function Dashboard({ user, run, home, fail }: Props) {
   const [modal, show] = useState(""),
-    [drop, select] = useState({}),
+    [drop, select] = useState<Partial<Drop>>({}),
     [tab, switchTo] = useState("All");
   const id = drop.id;
   useEffect(() => {
-    const next = Math.min(...user.drops.map((row) => Date.parse(row.expires)));
+    const next = Math.min(...user.drops!.map((row) => Date.parse(row.expires)));
     if (!Number.isFinite(next)) return;
     const timer = setTimeout(
       () => home().catch(() => fail("Refresh to update transfers.")),
       Math.max(3000, next - Date.now() + 1000),
     );
     return () => clearTimeout(timer);
-  }, [user.drops]);
+  }, [user.drops!]);
   useEffect(() => {
     if (modal !== "receive") return;
     const timer = setInterval(async () => {
@@ -75,7 +76,7 @@ export default function Dashboard({ user, run, home, fail }) {
     }, 3000);
     return () => clearInterval(timer);
   }, [modal, id]);
-  const rows = user.drops.filter((d) => d.size);
+  const rows = user.drops!.filter((d) => d.size);
   const visible = rows.filter(
     (d) => tab === "All" || (tab === "Received" ? d.invite : !d.invite),
   );
@@ -90,7 +91,7 @@ export default function Dashboard({ user, run, home, fail }) {
     <main>
       <section className="hero">
         <div>
-          <h1>Hi, {user.name.split(" ")[0]}</h1>
+          <h1>Hi, {user.name!.split(" ")[0]}</h1>
           <p>Share a file or request one from another device.</p>
           <div className="flex gap-3 mt-6">
             <button onClick={() => show("new")}>
@@ -114,16 +115,22 @@ export default function Dashboard({ user, run, home, fail }) {
         <img src="/flight.svg" alt="" />
       </section>
       <div className="stats">
-        {[
+        {(
           [
-            Link2,
-            "Active links",
-            rows.filter((d) => !d.invite && (!d.cap || d.downloads < d.cap))
-              .length,
-          ],
-          [Download, "Downloads", rows.reduce((n, d) => n + d.downloads, 0)],
-          [Folder, "Storage used", size(rows.reduce((n, d) => n + d.size, 0))],
-        ].map(([Glyph, label, value]) => (
+            [
+              Link2,
+              "Active links",
+              rows.filter((d) => !d.invite && (!d.cap || d.downloads < d.cap))
+                .length,
+            ],
+            [Download, "Downloads", rows.reduce((n, d) => n + d.downloads, 0)],
+            [
+              Folder,
+              "Storage used",
+              size(rows.reduce((n, d) => n + d.size, 0)),
+            ],
+          ] as const
+        ).map(([Glyph, label, value]) => (
           <div className="card" key={label}>
             <span className="tile">
               <Glyph />
@@ -158,7 +165,7 @@ export default function Dashboard({ user, run, home, fail }) {
           </div>
         </div>
         {tab === "History" ? (
-          <History key={user.email} run={run} fail={fail} drops={user.drops} />
+          <History key={user.email} run={run} fail={fail} drops={user.drops!} />
         ) : !visible.length ? (
           <div className="empty">
             <Inbox size={35} />
@@ -240,7 +247,7 @@ export default function Dashboard({ user, run, home, fail }) {
                 }}
               />
             ) : modal === "received" ? (
-              <Downloads run={run} drop={drop} home={home} />
+              <Downloads run={run} drop={drop as Drop} home={home} />
             ) : modal === "delete" ? (
               <>
                 <h2>Delete transfer?</h2>

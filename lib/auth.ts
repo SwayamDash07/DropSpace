@@ -1,7 +1,12 @@
+import type { Identity } from "./types";
 import { cookies } from "next/headers";
 import { local, client, check } from "./core";
 import { demoAuth } from "./demo";
-async function cloud(action, { email, password, name, access }, session) {
+async function cloud(
+  action: string,
+  { email, password, name, access }: Record<string, string>,
+  session?: string,
+) {
   const auth = client().auth;
   if (action === "confirm") {
     const { data, error } = await auth.getUser(access);
@@ -24,7 +29,7 @@ async function cloud(action, { email, password, name, access }, session) {
     if (session) await client(true).auth.admin.signOut(session, "local");
     return;
   }
-  let result;
+  let result!: { error: Error | null; data: object | null };
   if (action === "register")
     result = await auth.signUp({
       email,
@@ -37,13 +42,22 @@ async function cloud(action, { email, password, name, access }, session) {
     result = await auth.signInWithPassword({ email, password });
   if (action === "forgot") result = await auth.resetPasswordForEmail(email);
   check(!result.error, result.error?.message);
-  return result.data?.session?.access_token;
+  return (result.data as { session?: { access_token: string } } | null)?.session
+    ?.access_token;
 }
-export async function account(action = "current", fields = {}) {
+export function account(): Promise<Identity | undefined>;
+export function account(
+  action: string,
+  fields: Record<string, string>,
+): Promise<{ page: string }>;
+export async function account(
+  action = "current",
+  fields: Record<string, string> = {},
+) {
   const jar = await cookies();
   const session = jar.get("drop")?.value;
   const auth = local ? demoAuth : cloud;
-  function signedIn(value) {
+  function signedIn(value: string) {
     jar.set("drop", value, {
       httpOnly: true,
       secure: !local && process.env.NODE_ENV === "production",
@@ -63,7 +77,7 @@ export async function account(action = "current", fields = {}) {
       "Use 8 to 128 characters.",
     );
     if (local) {
-      return signedIn(await demoAuth(action, fields));
+      return signedIn((await demoAuth(action, fields)) as string);
     }
     const service = client().auth;
     const { error } = await service.setSession({
@@ -106,12 +120,18 @@ export async function account(action = "current", fields = {}) {
       );
   }
   const value = await auth(action, fields, session);
-  if (action === "login" || action === "confirm") return signedIn(value);
+  if (action === "login" || action === "confirm")
+    return signedIn(value as string);
   if (action === "logout") jar.delete("drop");
   return {
     page:
-      { register: "verify", forgot: "reset", resend: "verify", login: "home" }[
-        action
-      ] || "login",
+      (
+        {
+          register: "verify",
+          forgot: "reset",
+          resend: "verify",
+          login: "home",
+        } as Record<string, string>
+      )[action] || "login",
   };
 }

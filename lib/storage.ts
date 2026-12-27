@@ -1,10 +1,11 @@
+import type { Stored, Past } from "./types";
 import fs from "node:fs";
 import { local, client, unwrap, token, check } from "./core";
 import { createHash } from "node:crypto";
 import { read, save } from "./demo";
 const table = () => client(true).from("drops");
 const bucket = () => client(true).storage.from("drops");
-function stagingPath(scope, part) {
+function stagingPath(scope: string, part: string) {
   return (
     "staging/" +
     createHash("sha256")
@@ -12,7 +13,7 @@ function stagingPath(scope, part) {
       .digest("hex")
   );
 }
-export async function stage(scope) {
+export async function stage(scope: string) {
   if (local) return { local: true };
   const part = token();
   const { signedUrl } = unwrap(
@@ -20,7 +21,11 @@ export async function stage(scope) {
   );
   return { part, url: signedUrl };
 }
-export async function stagedFiles(scope, part, manifest) {
+export async function stagedFiles(
+  scope: string,
+  part: string,
+  manifest: string,
+) {
   check(!local && /^[a-f0-9]{48}$/.test(part), "Invalid upload.");
   const path = stagingPath(scope, part);
   const blob = unwrap(await bucket().download(path));
@@ -55,13 +60,13 @@ export async function purgeStaging() {
     }),
   );
   const stale = pending.filter(
-    (f) => Date.parse(f.created_at) < Date.now() - 10800000,
+    (f) => Date.parse(f.created_at!) < Date.now() - 10800000,
   );
   if (stale.length)
     unwrap(await bucket().remove(stale.map((f) => "staging/" + f.name)));
 }
-const file = (id) => "data/files/" + id;
-export async function list(owner) {
+const file = (id: string) => "data/files/" + id;
+export async function list(owner: string): Promise<Stored[]> {
   return local
     ? read().drops.filter((d) => d.owner === owner)
     : unwrap(
@@ -71,12 +76,12 @@ export async function list(owner) {
           .order("created", { ascending: false }),
       );
 }
-export async function find(id) {
+export async function find(id: string): Promise<Stored | null | undefined> {
   return local
     ? read().drops.find((d) => d.id === id)
     : unwrap(await table().select().eq("id", id).maybeSingle());
 }
-export async function store(drop, bytes) {
+export async function store(drop: Stored, bytes?: Buffer) {
   if (local) {
     const db = read();
     if (drop.invite && db.drops.some((d) => d.invite === drop.invite))
@@ -99,11 +104,11 @@ export async function store(drop, bytes) {
     throw error;
   }
 }
-export async function remove(id) {
+export async function remove(id: string) {
   if (local) {
     const db = read();
     fs.rmSync(file(id), { force: true });
-    const row = db.drops.find((d) => d.id === id);
+    const row = db.drops.find((d) => d.id === id)!;
     if (row?.size) {
       const expired = Date.parse(row.expires) <= Date.now();
       db.history ??= [];
@@ -125,7 +130,7 @@ export async function remove(id) {
   if ((await find(id))?.size) unwrap(await bucket().remove([id]));
   unwrap(await table().delete().eq("id", id));
 }
-export async function historyFor(owner, offset) {
+export async function historyFor(owner: string, offset: number) {
   check(Number.isSafeInteger(offset) && offset >= 0, "Invalid page.");
   const rows = local
     ? (read().history || [])
@@ -142,11 +147,11 @@ export async function historyFor(owner, offset) {
           .range(offset, offset + 50),
       );
   return {
-    items: rows.slice(0, 50).map(({ owner, ...row }) => row),
+    items: (rows as Past[]).slice(0, 50).map(({ owner, ...row }) => row),
     more: rows.length > 50,
   };
 }
-export async function forget(owner, ids) {
+export async function forget(owner: string, ids: string[]) {
   check(
     ids.length > 0 &&
       ids.length <= 50 &&
@@ -176,11 +181,11 @@ export async function cleanup() {
     : unwrap(await table().select("id").lte("expires", now).limit(50));
   for (const row of rows) await remove(row.id);
 }
-export async function download(id, downloads) {
+export async function download(id: string, downloads: number) {
   if (local) {
     const db = read();
     const bytes = fs.readFileSync(file(id));
-    const row = db.drops.find((d) => d.id === id);
+    const row = db.drops.find((d) => d.id === id)!;
     if (row.downloads !== downloads) return null;
     row.downloads++;
     save(db);

@@ -3,7 +3,7 @@ export const metadata = {
   title: "DropSpace | Temporary file sharing",
   referrer: "no-referrer",
 };
-export default function Layout({ children }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>{children}</body>

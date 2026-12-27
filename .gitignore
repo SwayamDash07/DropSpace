@@ -6,3 +6,6 @@ data/
 !.env.example
 *.log
 .vercel/
+
+next-env.d.ts
+*.tsbuildinfo

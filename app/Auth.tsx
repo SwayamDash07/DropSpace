@@ -1,3 +1,4 @@
+import type { Props } from "../lib/types";
 import { useState, useEffect } from "react";
 import { ArrowRight, CircleCheck } from "lucide-react";
 import { api } from "./apiClient";
@@ -9,14 +10,15 @@ const titles = {
   reset: "Check your inbox",
   recover: "Reset password",
 };
-const buttons = {
+type Page = keyof typeof titles | "confirmed";
+const buttons: Partial<Record<Page, string>> = {
   login: "Sign in",
   register: "Create account",
   forgot: "Send reset link",
   recover: "Update password",
 };
-export default function Auth({ user, run, home, fail }) {
-  const [page, go] = useState(user.access ? "recover" : "login"),
+export default function Auth({ user, run, home, fail }: Props) {
+  const [page, go] = useState<Page>(user.access ? "recover" : "login"),
     [email, set] = useState(""),
     [note, say] = useState(user.note);
   useEffect(() => {
@@ -52,17 +54,17 @@ export default function Auth({ user, run, home, fail }) {
       window.removeEventListener("focus", checkSession);
     };
   }, [page, email]);
-  function move(p, msg = "") {
+  function move(p: Page, msg = "") {
     go(p);
     say(msg);
     fail("");
   }
-  function submit(e) {
+  function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
     run(async () => {
       const result = await api(
-        page,
+        page as "login" | "register" | "forgot" | "recover",
         page === "recover"
           ? { ...values, access: user.access, refresh: user.refresh }
           : { ...values, email },

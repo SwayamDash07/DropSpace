@@ -1,4 +1,36 @@
-export async function api(action, values = {}, files = []) {
+import type { Screen, Archive, Receipt, Drop } from "../lib/types";
+type Values = Record<string, FormDataEntryValue | number | null | undefined>;
+type Responses = {
+  home: Screen;
+  session: { email?: string };
+  history: Archive;
+  receive: { id: string };
+  stage: { local: true } | { local?: false; url: string; part: string };
+  download: Blob;
+  open: Receipt;
+  request: Receipt;
+  upload: { drop: Drop };
+  deliver: { sent: true; drop?: never };
+  register: { page: "verify" };
+  forgot: { page: "reset" };
+  login: { page: "home" };
+  recover: { page: "home" };
+  resend: { page: "verify" };
+  confirm: { page: "home" };
+  logout: { page: "login" };
+  forget: { ok: true };
+  revoke: { ok: true };
+};
+export function api<K extends keyof Responses>(
+  action: K,
+  values?: Values,
+  files?: File[],
+): Promise<Responses[K]>;
+export async function api(
+  action: string,
+  values: Values = {},
+  files: File[] = [],
+): Promise<unknown> {
   if (files.reduce((sum, file) => sum + file.size, 0) > 4 * 1024 * 1024) {
     if (files.length > 100) throw Error("Choose up to 100 files.");
     const ticket = await api("stage", {
@@ -22,7 +54,8 @@ export async function api(action, values = {}, files = []) {
   }
   const body = new FormData();
   body.set("action", action);
-  for (const [key, value] of Object.entries(values)) body.set(key, value);
+  for (const [key, value] of Object.entries(values))
+    body.set(key, value as FormDataEntryValue);
   for (const f of files) body.append("file", f);
   const res = await fetch("/api", {
     method: "POST",

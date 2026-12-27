@@ -13,13 +13,13 @@ for (const page of [p, q]) {
   page.on("pageerror", (e) => console.log(e.message));
 }
 const base = "http://127.0.0.1:3100";
-const btn = (name, page = p) =>
+const btn = (name: string, page = p) =>
   page.getByRole("button", { name, exact: true }).click();
-const field = (name, value, page = p) =>
+const field = (name: string, value: string, page = p) =>
   page.locator('[name="' + name + '"]').fill(value);
-const see = (text, page = p) =>
+const see = (text: string, page = p) =>
   page.getByText(text, { exact: true }).first().waitFor();
-const shot = async (name, page = p) => {
+const shot = async (name: string, page = p) => {
   await page.waitForTimeout(180);
   await page.screenshot({
     path: "docs/" + name + ".png",
@@ -32,12 +32,12 @@ const mail = () =>
     .trim()
     .replace(/^https?:\/\/[^/]+/, base);
 const pass = "Sample8822";
-const sample = (name) => ({
+const sample = (name: string) => ({
   name,
   mimeType: "text/plain",
   buffer: Buffer.from("Session,Room\nNetworks,202\n"),
 });
-const send = (files, page = p) =>
+const send = (files: string | ReturnType<typeof sample>[], page = p) =>
   page.locator("[type=file]").first().setInputFiles(files);
 const link = () => p.locator("input[readonly]").inputValue();
 try {
@@ -156,8 +156,10 @@ try {
       await p.getByRole("dialog").waitFor({ state: "hidden" });
     }
   }
-  const db = JSON.parse(fs.readFileSync("data/demo.json", "utf8"));
-  const owner = db.users.find((u) => u.email === email).id;
+  const db: import("../lib/types").Database = JSON.parse(
+    fs.readFileSync("data/demo.json", "utf8"),
+  );
+  const owner = db.users.find((u) => u.email === email)!.id;
   const expired = db.drops.filter(
     (d) =>
       d.owner === owner &&

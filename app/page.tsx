@@ -1,4 +1,5 @@
 "use client";
+import type { Screen, Props } from "../lib/types";
 import { useState, useEffect, useRef } from "react";
 import { Send, LogOut } from "lucide-react";
 import Auth from "./Auth";
@@ -7,16 +8,16 @@ import { Recipient } from "./Transfer";
 
 import { api } from "./apiClient";
 export default function App() {
-  const [user, set] = useState(null),
+  const [user, set] = useState<Screen | null>(null),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
-  async function run(fn) {
+  async function run(fn: Parameters<Props["run"]>[0]) {
     wait(true);
     fail("");
     try {
       await fn();
     } catch (e) {
-      fail(e.message);
+      fail((e as Error).message);
     } finally {
       wait(false);
     }
@@ -68,7 +69,7 @@ export default function App() {
         );
       });
   }, []);
-  const props = { run, home, user, fail };
+  const props = { run, home, user: user!, fail };
   return (
     <>
       <header>

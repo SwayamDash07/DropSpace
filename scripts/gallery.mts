@@ -86,13 +86,13 @@ const groups = [
     "reset-success|Original tab after the password change",
   ],
 ];
-const cards = groups.map(([title, ...items]) => [
+const cards: [string, ...string[][]][] = groups.map(([title, ...items]) => [
   title,
   ...items.map((x) => x.split("|")),
 ]);
-const file = (name) =>
+const file = (name: string) =>
   name === "architecture" ? "architecture.svg" : name + ".png";
-function image(name) {
+function image(name: string) {
   const data = fs.readFileSync("docs/" + file(name)).toString("base64");
   return (
     '<img src="data:image/' +
@@ -104,7 +104,7 @@ function image(name) {
 }
 const browser = await chromium.launch({ channel: "chrome" });
 const p = await browser.newPage();
-async function pdf(name, pages) {
+async function pdf(name: string, pages: string[][]) {
   const css =
     "<style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#17274a;font:16px/1.45 Arial}section{width:210mm;height:296mm;padding:13mm 15mm;break-after:page;position:relative}section:last-child{break-after:auto}header,footer{color:#315be3;font:bold 13px Arial;letter-spacing:1px;border-bottom:1px solid #d0dcf4;padding-bottom:10px}footer{position:absolute;bottom:10mm;left:15mm;right:15mm;border:0;padding:0;display:flex;justify-content:space-between}h1{font-size:30px;letter-spacing:-1px;margin:16px 0}h2{font-size:20px;color:#264dbe}img{display:block;width:100%;max-height:388px;object-fit:contain;margin:10px auto 18px}figure{margin:0 auto 15px;text-align:center}figcaption{font-size:14px;font-weight:bold;color:#385078}.mobile{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:80px}.mobile img{max-height:none}.mobile figure{margin:0;min-width:0}.mobile figcaption{font-size:12px}.large img{max-height:460px}b,a{color:#2347ab}</style>";
   await p.setContent(
@@ -130,8 +130,8 @@ async function pdf(name, pages) {
   const bad = await p.evaluate(() =>
     [...document.querySelectorAll("section")]
       .map((s, i) =>
-        s.querySelector("main").getBoundingClientRect().bottom >
-        s.querySelector("footer").getBoundingClientRect().top
+        s.querySelector("main")!.getBoundingClientRect().bottom >
+        s.querySelector("footer")!.getBoundingClientRect().top
           ? i + 1
           : 0,
       )
@@ -182,7 +182,7 @@ const lines = fs
   .readFileSync("docs/report.md", "utf8")
   .split(/\r?\n/)
   .filter(Boolean);
-const pair = (a, b) => image(a) + image(b);
+const pair = (a: string, b: string) => image(a) + image(b);
 await pdf("DropSpace-Report", [
   [
     "DropSpace",
