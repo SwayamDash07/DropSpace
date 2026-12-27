@@ -94,7 +94,7 @@ export default function Auth({ user, run, home, fail }) {
           <p>You may close this page.</p>
         </div>
       ) : (
-        <form key={page} onSubmit={submit}>
+        <form key={page} onSubmit={submit} onInput={() => say("")}>
           <h2>{titles[page]}</h2>
           <p>
             {page === "login"

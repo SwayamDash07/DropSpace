@@ -239,6 +239,7 @@ try {
   await see("Signed out successfully.");
   await p.locator("[type=email]").fill(email);
   await field("password", pass + "x");
+  assert.equal(await p.getByText("Signed out successfully.").count(), 0);
   await shot("signin");
   await btn("Sign in");
   await see("Lab observations.csv");
