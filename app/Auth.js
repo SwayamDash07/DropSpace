@@ -69,7 +69,7 @@ export default function Auth({ user, run, home, fail }) {
                 ? "Enter your email to request a password reset."
                 : page === "recover"
                   ? "Choose a new password."
-                  : user.local
+                  : page === "verify" || user.local
                     ? "Enter the code sent to " + email + "."
                     : "Open the link sent to " +
                       email +
@@ -93,6 +93,7 @@ export default function Auth({ user, run, home, fail }) {
             <input
               required
               name="code"
+              autoComplete="one-time-code"
               inputMode="numeric"
               pattern="[0-9]{6,10}"
               placeholder="Enter code"
@@ -161,7 +162,7 @@ export default function Auth({ user, run, home, fail }) {
             </button>
           )}
         </div>
-        {["verify", "login"].includes(page) && email && (
+        {page === "verify" && email && (
           <button
             className="text mt-4"
             type="button"

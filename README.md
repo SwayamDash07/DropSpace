@@ -4,7 +4,7 @@ Share a folder with one temporary link, or scan a QR code to send files back to 
 
 **Next.js 16 / React 19 / Tailwind CSS / Supabase**
 
-[Quick start](#quick-start) · [Cloud architecture](#cloud-architecture) · [Supabase setup](#use-supabase) · [Screenshots and test results](docs/report.md)
+[Live app](https://dropspace-nu.vercel.app) · [Quick start](#quick-start) · [Cloud architecture](#cloud-architecture) · [Supabase setup](#use-supabase) · [Screenshots and test results](docs/report.md)
 
 ![DropSpace dashboard showing sent and received files, active links and storage usage](docs/cloud.png)
 
@@ -22,7 +22,7 @@ Recipients can download individual files or the whole ZIP. The owner can revoke 
 ![The React client calls the Next.js API, which uses Supabase Auth, PostgreSQL and private object storage](docs/architecture.svg)
 
 1. **Identity.** Supabase Auth verifies the email address. Next.js stores the session in an HTTP-only cookie.
-2. **Upload.** The server bundles files into a ZIP in a private Supabase Storage bucket. PostgreSQL holds the file list, owner, expiry, download count and optional password hash.
+2. **Upload.** Bundles over 4 MB use a signed upload to private staging storage. The server bundles files into a ZIP in a private Supabase Storage bucket. PostgreSQL holds the file list, owner, expiry, download count and optional password hash.
 3. **Download.** The API checks the link, expiry, password and remaining downloads before returning a file. The browser never receives the server secret.
 4. **Expiry.** The API rejects expired links immediately. Dashboard visits and an optional scheduled job remove expired archives.
 
@@ -63,9 +63,9 @@ Demo mode stores records in `data/demo.json`, archives in `data/files` and the l
 ## Use Supabase
 
 1. Create a fresh Supabase project. Run [setup.sql](supabase/setup.sql) once in its SQL editor. It creates the drops table and a private bucket. Supabase Auth manages account records.
-2. Enable email and password sign-in with email confirmation. Use the default email links and set the Site URL to `http://localhost:3000` for local testing. For code entry instead, include `{{ .Token }}` in both the Confirm signup and Reset password email templates. Configure email delivery to a mailbox you control or a test SMTP inbox. Use a fictional profile.
+2. Enable email and password sign-in with email confirmation. Set the Confirm signup email body to [confirmation.html](supabase/confirmation.html) so users receive a verification code. Keep the default recovery link and set the Site URL to `http://localhost:3000` for local testing. Configure email delivery to a mailbox you control or a test SMTP inbox. Use a fictional profile.
 3. Copy [.env.example](.env.example) to `.env.local`. Leave demo mode false. Enter the project URL, publishable key and secret key. Keep the secret key on the server. Set a separate random value for CRON_SECRET.
-4. Restart Next.js. Register a new account and test both emails. Local accounts are separate. For production use HTTPS and a Node host that accepts multipart requests above 40 MB. Run `npm run build` followed by `npm start`.
+4. Restart Next.js. Register a new account and test both emails. Local accounts are separate. For production use HTTPS and set the Supabase Site URL to the deployed origin. Vercel runs daily cleanup at 02:00 UTC using the configured CRON_SECRET. Run `npm run build` followed by `npm start`.
 5. Schedule a GET to `/api` with the header `Authorization: Bearer <CRON_SECRET>` every few minutes to purge expired objects even when idle. Each run handles up to 50 cloud records. Signed-in dashboard loads also run cleanup. Access stops at expiry even before physical removal.
 
 ## Transfer rules

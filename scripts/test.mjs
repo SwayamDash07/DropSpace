@@ -32,6 +32,9 @@ const send = (files, page = p) =>
 const link = () => p.locator("input[readonly]").inputValue();
 try {
   await p.goto(base);
+  const resend = p.getByRole("button", { name: "Resend verification code" });
+  await p.locator("[type=email]").fill("maya@example.test");
+  assert.equal(await resend.count(), 0);
   await btn("Create account");
   await field("name", "Maya Patel");
   await p
@@ -41,6 +44,7 @@ try {
   await shot("registration");
   await btn("Create account");
   await see("Check your inbox");
+  assert.ok(await resend.isVisible());
   await field("code", otp());
   await shot("verification");
   await btn("Verify email");

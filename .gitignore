@@ -5,3 +5,4 @@ data/
 *.zip
 !.env.example
 *.log
+.vercel/

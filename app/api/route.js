@@ -3,6 +3,9 @@ import { account } from "../../lib/auth";
 import { local, token, hash, matches, check, InputError } from "../../lib/core";
 import {
   cleanup,
+  stage,
+  stagedFiles,
+  purgeStaging,
   store,
   find,
   list,
@@ -24,10 +27,17 @@ export async function GET(req) {
   )
     return new Response(null, { status: 403 });
   await cleanup();
+  await purgeStaging();
   return json({ ok: true });
 }
 async function bundle(form, user, invite) {
-  const files = form.getAll("file");
+  const files = form.has("part")
+    ? await stagedFiles(
+        invite?.id || user.id,
+        form.get("part"),
+        form.get("manifest"),
+      )
+    : form.getAll("file");
   const size = files.reduce((n, f) => n + f.size, 0);
   check(
     size > 0 && size <= max && files.length <= 100,
@@ -90,6 +100,16 @@ export async function POST(req) {
     );
     const form = await req.formData();
     const { action, id, password = "", index } = Object.fromEntries(form);
+    if (action === "stage") {
+      if (id) {
+        const invite = await find(id);
+        check(active(invite) && !invite.size, "Request unavailable.");
+        return json(await stage(invite.id));
+      }
+      const owner = await account();
+      check(owner, "Sign in again to continue.");
+      return json(await stage(owner.id));
+    }
     if (
       [
         "register",
@@ -137,13 +157,16 @@ export async function POST(req) {
             )
               .file(d.files[index].name)
               .async("nodebuffer");
-      return new Response(data, {
-        headers: {
-          "Content-Type": "application/octet-stream",
-          "Content-Disposition": "attachment",
-          "Cache-Control": "no-store",
+      return new Response(
+        (data instanceof Blob ? data : new Blob([data])).stream(),
+        {
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Content-Disposition": "attachment",
+            "Cache-Control": "no-store",
+          },
         },
-      });
+      );
     }
     const user = await account();
     if (action === "home") {
