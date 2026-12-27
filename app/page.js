@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Send, LogOut } from "lucide-react";
 import Auth from "./Auth";
 import Dashboard from "./Dashboard";
@@ -26,39 +26,35 @@ export default function App() {
     set(u);
     return u;
   }
+  const started = useRef(false);
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const hash = new URLSearchParams(location.hash.slice(1));
-    if (hash.has("demo")) {
+    const access = hash.get("demo") || hash.get("access_token");
+    if (access || hash.has("error_description")) {
       history.replaceState(null, "", location.pathname);
-      const access = hash.get("demo");
-      if (hash.get("type") === "recovery") set({ access });
-      else
+      const type = hash.get("type");
+      const invalid = { note: "Link expired. Request another email." };
+      if (!access || hash.has("error_description")) set(invalid);
+      else if (type === "recovery")
+        set({ access, refresh: hash.get("refresh_token") });
+      else if (type === "signup" || type === "email") {
         run(async () => {
           try {
             await api("confirm", { access });
-            set({ note: "Email confirmed. Sign in to continue." });
           } catch {
-            set({ note: "Link expired. Request another email." });
+            set(invalid);
+            return;
           }
+          if (typeof BroadcastChannel !== "undefined") {
+            const channel = new BroadcastChannel("dropspace-auth");
+            channel.postMessage("confirmed");
+            channel.close();
+          }
+          await home();
         });
-      return;
-    }
-    if (hash.has("access_token") || hash.has("error_description")) {
-      history.replaceState(null, "", location.pathname);
-      const recovery =
-        hash.has("access_token") && hash.get("type") === "recovery";
-      set(
-        recovery
-          ? {
-              access: hash.get("access_token"),
-              refresh: hash.get("refresh_token"),
-            }
-          : {
-              note: hash.has("error_description")
-                ? "Link expired. Request another email."
-                : "Email confirmed. Sign in to continue.",
-            },
-      );
+      } else set(invalid);
       return;
     }
     const q = new URLSearchParams(location.search);

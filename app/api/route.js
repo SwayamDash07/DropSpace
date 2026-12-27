@@ -110,11 +110,15 @@ export async function POST(req) {
       check(owner, "Sign in again to continue.");
       return json(await stage(owner.id));
     }
+    if (action === "session") {
+      const current = await account();
+      return json({ email: current?.email });
+    }
     if (
       [
         "register",
         "recover",
-        ...(local ? ["confirm"] : []),
+        "confirm",
         "forgot",
         "login",
         "resend",

@@ -3,7 +3,10 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import JSZip from "jszip";
 const browser = await chromium.launch({ channel: "chrome" });
-const p = await browser.newPage({ viewport: { width: 1320, height: 880 } });
+const context = await browser.newContext({
+  viewport: { width: 1320, height: 880 },
+});
+let p = await context.newPage();
 const q = await browser.newPage({ viewport: { width: 390, height: 844 } });
 for (const page of [p, q]) {
   page.setDefaultTimeout(5500);
@@ -47,15 +50,18 @@ try {
   await shot("registration");
   await btn("Create account");
   await see("Check your inbox");
+  assert.equal(await p.locator("form input").count(), 0);
+  assert.match(await p.locator("form").innerText(), /confirmation link/i);
   assert.ok(await resend.isVisible());
 
   await shot("verification");
-  await p.goto("about:blank");
+  const waiting = p;
+  p = await waiting.context().newPage();
   await p.goto(mail());
-  await p.locator("[type=email]").fill(email);
-  await see("Email confirmed. Sign in to continue.");
-  await field("password", pass);
-  await btn("Sign in");
+  await see("Hi, Maya");
+  await see("Successfully signed in.", waiting);
+  await see("You may close this page.", waiting);
+  await waiting.close();
   await btn("New drop");
   await send([sample("Workshop schedule.csv"), sample("Reading list.txt")]);
   await field("password", pass);
@@ -108,9 +114,13 @@ try {
   await p.locator("[type=email]").fill(email);
   await btn("Send reset link");
   await see("Check your inbox");
+  assert.equal(await p.locator("form input").count(), 0);
+  assert.match(await p.locator("form").innerText(), /password reset link/i);
   await p.goto("about:blank");
   await p.goto(mail());
   await see("Reset password");
+  assert.equal(await p.locator("form input").count(), 1);
+  assert.equal(await p.locator("form input").getAttribute("type"), "password");
 
   await field("password", pass + "x");
   await shot("reset");

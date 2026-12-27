@@ -3,7 +3,10 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import JSZip from "jszip";
 const browser = await chromium.launch({ channel: "chrome" });
-const p = await browser.newPage({ viewport: { width: 1320, height: 880 } });
+const context = await browser.newContext({
+  viewport: { width: 1320, height: 880 },
+});
+let p = await context.newPage();
 const q = await browser.newPage({ viewport: { width: 390, height: 844 } });
 for (const page of [p, q]) {
   page.setDefaultTimeout(15000);
@@ -49,13 +52,29 @@ try {
   });
   if (error) throw error;
   uid = data.user.id;
-  await p.goto(data.properties.action_link);
-  await see("Email confirmed. Sign in to continue.");
-  await p.goto(base);
-  await p.locator("[type=email]").fill(email);
-  console.log("Confirmed signup");
-  await field("password", pass);
-  await btn("Sign in");
+  const waiting = await p.context().newPage();
+  await waiting.goto(base);
+  await btn("Create account", waiting);
+  await waiting.locator("[type=email]").fill(email);
+  await field("name", "Maya Patel", waiting);
+  await field("password", pass, waiting);
+  await waiting.route("**/api", (route) =>
+    route.request().postData()?.includes("register")
+      ? route.fulfill({ json: { page: "verify" } })
+      : route.continue(),
+  );
+  await btn("Create account", waiting);
+  await see("Check your inbox", waiting);
+  const confirmation = await p.request.get(data.properties.action_link, {
+    maxRedirects: 0,
+  });
+  const redirect = new URL(confirmation.headers().location);
+  await p.goto("about:blank");
+  await p.goto(base + "/" + redirect.hash);
+  await see("Hi, Maya");
+  await see("Successfully signed in.", waiting);
+  await see("You may close this page.", waiting);
+  await waiting.close();
   await btn("New drop");
   await send([sample("Workshop schedule.csv"), sample("Reading list.txt")]);
   await field("password", pass);
