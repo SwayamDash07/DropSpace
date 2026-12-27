@@ -122,11 +122,32 @@ try {
   console.log("Transfers passed");
   const recovery = await admin.generateLink({ type: "recovery", email });
   if (recovery.error) throw recovery.error;
-  await p.goto(recovery.data.properties.action_link);
+  const resetTab = await context.newPage();
+  await resetTab.goto(base);
+  await btn("Forgot password?", resetTab);
+  await resetTab.locator("[type=email]").fill(email);
+  await resetTab.route("**/api", (route) =>
+    route.request().postData()?.includes("forgot")
+      ? route.fulfill({ json: { page: "reset" } })
+      : route.continue(),
+  );
+  await btn("Send reset link", resetTab);
+  await see("Check your inbox", resetTab);
+  const response = await p.request.get(recovery.data.properties.action_link, {
+    maxRedirects: 0,
+  });
+  await p.goto("about:blank");
+  await p.goto(base + "/" + new URL(response.headers().location).hash);
   await see("Reset password");
   await field("password", pass + "x");
+  await see("Check your inbox", resetTab);
   await btn("Update password");
-  await see("Password updated. Sign in to continue.");
+  await see("Lab observations.csv");
+  await see("Successfully signed in.", resetTab);
+  await see("You may close this page.", resetTab);
+  await resetTab.close();
+  await btn("Sign out");
+  await see("Signed out successfully.");
   await p.locator("[type=email]").fill(email);
   await field("password", pass + "x");
   await btn("Sign in");

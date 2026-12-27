@@ -20,13 +20,19 @@ export default function Auth({ user, run, home, fail }) {
     [email, set] = useState(""),
     [note, say] = useState(user.note);
   useEffect(() => {
-    if (page !== "verify") return;
+    if (page !== "verify" && page !== "reset") return;
+    const started = Date.now();
     let active = true;
     const channel =
       typeof BroadcastChannel !== "undefined"
         ? new BroadcastChannel("dropspace-auth")
         : null;
     async function checkSession() {
+      if (
+        page === "reset" &&
+        Number(localStorage.getItem("dropspace-reset") || 0) < started
+      )
+        return;
       const session = await api("session").catch(() => null);
       if (
         active &&
@@ -36,11 +42,13 @@ export default function Auth({ user, run, home, fail }) {
       }
     }
     if (channel) channel.onmessage = checkSession;
+    window.addEventListener("storage", checkSession);
     window.addEventListener("focus", checkSession);
     checkSession();
     return () => {
       active = false;
       channel?.close();
+      window.removeEventListener("storage", checkSession);
       window.removeEventListener("focus", checkSession);
     };
   }, [page, email]);
@@ -59,11 +67,13 @@ export default function Auth({ user, run, home, fail }) {
           ? { ...values, access: user.access, refresh: user.refresh }
           : { ...values, email },
       );
-      if (result.page === "home") return home();
-      move(
-        result.page,
-        page === "recover" ? "Password updated. Sign in to continue." : "",
-      );
+      if (result.page === "home") {
+        if (page === "recover") {
+          localStorage.setItem("dropspace-reset", String(Date.now()));
+        }
+        return home();
+      }
+      move(result.page);
     });
   }
   return (

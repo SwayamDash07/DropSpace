@@ -116,7 +116,8 @@ try {
   await see("Check your inbox");
   assert.equal(await p.locator("form input").count(), 0);
   assert.match(await p.locator("form").innerText(), /password reset link/i);
-  await p.goto("about:blank");
+  const resetTab = p;
+  p = await context.newPage();
   await p.goto(mail());
   await see("Reset password");
   assert.equal(await p.locator("form input").count(), 1);
@@ -124,8 +125,14 @@ try {
 
   await field("password", pass + "x");
   await shot("reset");
+  await see("Check your inbox", resetTab);
   await btn("Update password");
-  await see("Password updated. Sign in to continue.");
+  await see("Lab observations.csv");
+  await see("Successfully signed in.", resetTab);
+  await see("You may close this page.", resetTab);
+  await resetTab.close();
+  await btn("Sign out");
+  await see("Signed out successfully.");
   await p.locator("[type=email]").fill(email);
   await field("password", pass + "x");
   await btn("Sign in");
