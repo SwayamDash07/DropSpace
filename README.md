@@ -56,14 +56,14 @@ Set-Content .env.local 'DROPSPACE_DEMO=true' -Encoding ascii
 npm.cmd run dev
 ```
 
-Open [localhost](http://localhost:3000). Register a fictitious account such as `maya@example.test`. Read the latest verification or recovery code with `Get-Content data/mail.txt`. Verify the code and sign in.
+Open [localhost](http://localhost:3000). Register a fictitious account such as `maya@example.test`. Read the latest verification or recovery link with `Get-Content data/mail.txt`. Open the link and sign in.
 
 Demo mode stores records in `data/demo.json`, archives in `data/files` and the latest simulated email in `data/mail.txt`. Use this single-process mode for local testing only. It sends no external email. Keep the data directory and environment files private.
 
 ## Use Supabase
 
 1. Create a fresh Supabase project. Run [setup.sql](supabase/setup.sql) once in its SQL editor. It creates the drops table and a private bucket. Supabase Auth manages account records.
-2. Enable email and password sign-in with email confirmation. Set the Confirm signup email body to [confirmation.html](supabase/confirmation.html) so users receive a verification code. Keep the default recovery link and set the Site URL to `http://localhost:3000` for local testing. Configure email delivery to a mailbox you control or a test SMTP inbox. Use a fictional profile.
+2. Enable email and password sign-in with email confirmation. Set the Confirm signup email body to [confirmation.html](supabase/confirmation.html) so users receive a confirmation link. Keep the default recovery link and set the Site URL to `http://localhost:3000` for local testing. Configure email delivery to a mailbox you control or a test SMTP inbox. Use a fictional profile.
 3. Copy [.env.example](.env.example) to `.env.local`. Leave demo mode false. Enter the project URL, publishable key and secret key. Keep the secret key on the server. Set a separate random value for CRON_SECRET.
 4. Restart Next.js. Register a new account and test both emails. Local accounts are separate. For production use HTTPS and set the Supabase Site URL to the deployed origin. Vercel runs daily cleanup at 02:00 UTC using the configured CRON_SECRET. Run `npm run build` followed by `npm start`.
 5. Schedule a GET to `/api` with the header `Authorization: Bearer <CRON_SECRET>` every few minutes to purge expired objects even when idle. Each run handles up to 50 cloud records. Signed-in dashboard loads also run cleanup. Access stops at expiry even before physical removal.

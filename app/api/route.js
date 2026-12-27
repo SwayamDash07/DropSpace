@@ -114,15 +114,19 @@ export async function POST(req) {
       [
         "register",
         "recover",
-        "verify",
-        "reset",
+        ...(local ? ["confirm"] : []),
         "forgot",
         "login",
         "resend",
         "logout",
       ].includes(action)
     )
-      return json(await account(action, Object.fromEntries(form)));
+      return json(
+        await account(action, {
+          ...Object.fromEntries(form),
+          origin: req.nextUrl.origin,
+        }),
+      );
     if (["open", "download", "deliver", "request"].includes(action)) {
       check(/^[a-f0-9]{48}$/.test(id), "Invalid link.");
       const d = await find(id);

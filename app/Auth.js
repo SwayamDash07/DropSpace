@@ -6,15 +6,15 @@ const titles = {
   register: "Create your account",
   verify: "Check your inbox",
   forgot: "Forgot password?",
-  reset: "Reset password",
+  reset: "Check your inbox",
   recover: "Reset password",
 };
 const buttons = {
   login: "Sign in",
   register: "Create account",
-  verify: "Verify email",
-  forgot: "Send reset code",
-  reset: "Update password",
+
+  forgot: "Send reset link",
+
   recover: "Update password",
 };
 export default function Auth({ user, run, home, fail }) {
@@ -39,11 +39,7 @@ export default function Auth({ user, run, home, fail }) {
       if (result.page === "home") return home();
       move(
         result.page,
-        page === "verify"
-          ? "Email verified. Sign in to continue."
-          : page === "reset" || page === "recover"
-            ? "Password updated. Sign in to continue."
-            : "",
+        page === "recover" ? "Password updated. Sign in to continue." : "",
       );
     });
   }
@@ -69,11 +65,13 @@ export default function Auth({ user, run, home, fail }) {
                 ? "Enter your email to request a password reset."
                 : page === "recover"
                   ? "Choose a new password."
-                  : page === "verify" || user.local
-                    ? "Enter the code sent to " + email + "."
-                    : "Open the link sent to " +
+                  : page === "verify"
+                    ? "Open the confirmation link sent to " +
                       email +
-                      " or enter a code if your email includes one."}
+                      " to finish signing up."
+                    : "If an account exists for " +
+                      email +
+                      ", we’ll send a password reset link."}
         </p>
         {page === "register" && (
           <label>
@@ -87,19 +85,7 @@ export default function Auth({ user, run, home, fail }) {
             />
           </label>
         )}
-        {page === "recover" ? null : ["verify", "reset"].includes(page) ? (
-          <label>
-            Verification code
-            <input
-              required
-              name="code"
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              pattern="[0-9]{6,10}"
-              placeholder="Enter code"
-            />
-          </label>
-        ) : (
+        {["login", "register", "forgot"].includes(page) && (
           <label>
             Email address
             <input
@@ -111,11 +97,9 @@ export default function Auth({ user, run, home, fail }) {
             />
           </label>
         )}
-        {["register", "login", "reset", "recover"].includes(page) && (
+        {["register", "login", "recover"].includes(page) && (
           <label>
-            {page === "reset" || page === "recover"
-              ? "New password"
-              : "Password"}
+            {page === "recover" ? "New password" : "Password"}
             <input
               required
               type="password"
@@ -136,10 +120,12 @@ export default function Auth({ user, run, home, fail }) {
           </button>
         )}
         {note && <p role="status">{note}</p>}
-        <button className="w-full mt-6">
-          {buttons[page]}
-          <ArrowRight />
-        </button>
+        {buttons[page] && (
+          <button className="w-full mt-6">
+            {buttons[page]}
+            <ArrowRight />
+          </button>
+        )}
         <div className="center">
           {page === "login" ? (
             <>
@@ -169,11 +155,11 @@ export default function Auth({ user, run, home, fail }) {
             onClick={() =>
               run(async () => {
                 await api("resend", { email });
-                move("verify", "New code requested.");
+                move("verify", "New confirmation link requested.");
               })
             }
           >
-            Resend verification code
+            Resend confirmation link
           </button>
         )}
       </form>

@@ -49,11 +49,9 @@ try {
   });
   if (error) throw error;
   uid = data.user.id;
-  const r = await p.request.post(base + "/api", {
-    headers: { "x-drop": "1" },
-    multipart: { action: "verify", email, code: data.properties.email_otp },
-  });
-  assert.equal((await r.json()).page, "login");
+  await p.goto(data.properties.action_link);
+  await see("Email confirmed. Sign in to continue.");
+  await p.goto(base);
   await p.locator("[type=email]").fill(email);
   console.log("Confirmed signup");
   await field("password", pass);
@@ -105,22 +103,7 @@ try {
   console.log("Transfers passed");
   const recovery = await admin.generateLink({ type: "recovery", email });
   if (recovery.error) throw recovery.error;
-  const session = await createClient(
-    env.SUPABASE_URL,
-    env.SUPABASE_PUBLISHABLE_KEY,
-  ).auth.verifyOtp({
-    email,
-    token: recovery.data.properties.email_otp,
-    type: "recovery",
-  });
-  if (session.error) throw session.error;
-  const { access_token, refresh_token } = session.data.session;
-  await p.goto("about:blank");
-  await p.goto(
-    base +
-      "/#" +
-      new URLSearchParams({ type: "recovery", access_token, refresh_token }),
-  );
+  await p.goto(recovery.data.properties.action_link);
   await see("Reset password");
   await field("password", pass + "x");
   await btn("Update password");
@@ -132,7 +115,7 @@ try {
   console.log("Recovery passed");
 } catch (e) {
   console.log(
-    e.message.split("\n")[0],
+    e.name,
     e.status,
     e.code,
     e.stack?.match(/cloud.mjs:\d+/)?.[0],

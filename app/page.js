@@ -28,9 +28,25 @@ export default function App() {
   }
   useEffect(() => {
     const hash = new URLSearchParams(location.hash.slice(1));
+    if (hash.has("demo")) {
+      history.replaceState(null, "", location.pathname);
+      const access = hash.get("demo");
+      if (hash.get("type") === "recovery") set({ access });
+      else
+        run(async () => {
+          try {
+            await api("confirm", { access });
+            set({ note: "Email confirmed. Sign in to continue." });
+          } catch {
+            set({ note: "Link expired. Request another email." });
+          }
+        });
+      return;
+    }
     if (hash.has("access_token") || hash.has("error_description")) {
       history.replaceState(null, "", location.pathname);
-      const recovery = hash.get("type") === "recovery";
+      const recovery =
+        hash.has("access_token") && hash.get("type") === "recovery";
       set(
         recovery
           ? {

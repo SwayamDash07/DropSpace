@@ -20,7 +20,11 @@ const shot = async (name, page = p) => {
   await page.waitForTimeout(180);
   await page.screenshot({ path: "docs/" + name + ".png", fullPage: true });
 };
-const otp = () => fs.readFileSync("data/mail.txt", "utf8").trim().split(" ")[1];
+const mail = () =>
+  fs
+    .readFileSync("data/mail.txt", "utf8")
+    .trim()
+    .replace(/^https?:\/\/[^/]+/, base);
 const pass = "Sample8822";
 const sample = (name) => ({
   name,
@@ -32,23 +36,24 @@ const send = (files, page = p) =>
 const link = () => p.locator("input[readonly]").inputValue();
 try {
   await p.goto(base);
-  const resend = p.getByRole("button", { name: "Resend verification code" });
+  const resend = p.getByRole("button", { name: "Resend confirmation link" });
   await p.locator("[type=email]").fill("maya@example.test");
   assert.equal(await resend.count(), 0);
   await btn("Create account");
   await field("name", "Maya Patel");
-  await p
-    .locator("[type=email]")
-    .fill("maya" + Date.now().toString().slice(-6) + "@example.test");
+  const email = "maya" + Date.now().toString().slice(-6) + "@example.test";
+  await p.locator("[type=email]").fill(email);
   await field("password", pass);
   await shot("registration");
   await btn("Create account");
   await see("Check your inbox");
   assert.ok(await resend.isVisible());
-  await field("code", otp());
+
   await shot("verification");
-  await btn("Verify email");
-  await see("Email verified. Sign in to continue.");
+  await p.goto("about:blank");
+  await p.goto(mail());
+  await p.locator("[type=email]").fill(email);
+  await see("Email confirmed. Sign in to continue.");
   await field("password", pass);
   await btn("Sign in");
   await btn("New drop");
@@ -100,16 +105,18 @@ try {
   await see("Signed out successfully.");
   await shot("logout");
   await btn("Forgot password?");
-  await p
-    .locator("[type=email]")
-    .fill(fs.readFileSync("data/mail.txt", "utf8").split(" ")[0]);
-  await btn("Send reset code");
+  await p.locator("[type=email]").fill(email);
+  await btn("Send reset link");
+  await see("Check your inbox");
+  await p.goto("about:blank");
+  await p.goto(mail());
   await see("Reset password");
-  await field("code", otp());
+
   await field("password", pass + "x");
   await shot("reset");
   await btn("Update password");
   await see("Password updated. Sign in to continue.");
+  await p.locator("[type=email]").fill(email);
   await field("password", pass + "x");
   await btn("Sign in");
   await see("Lab observations.csv");

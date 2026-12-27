@@ -6,7 +6,7 @@ A student can share a lab submission with a classmate by sending one link. The c
 
 ![Cloud architecture](architecture.svg)
 
-The browser submits forms to a Next.js route. In cloud mode Supabase Auth stores users, verifies email codes and handles password recovery. The server checks the session before creating or deleting transfers. It stores a random transfer ID, owner, filenames, expiry, optional password hash and download count in PostgreSQL. A private bucket holds the ZIP. Browser clients have no direct table access. The API checks link validity, password and download allowance before returning bytes.
+The browser submits forms to a Next.js route. In cloud mode Supabase Auth stores users, verifies email links and handles password recovery. The server checks the session before creating or deleting transfers. It stores a random transfer ID, owner, filenames, expiry, optional password hash and download count in PostgreSQL. A private bucket holds the ZIP. Browser clients have no direct table access. The API checks link validity, password and download allowance before returning bytes.
 
 ## Evidence
 
@@ -16,7 +16,7 @@ The [cloud dashboard](cloud.png) shows a local Next.js production build connecte
 | --- | --- |
 | Registration and storage | [Registration](registration.png) with required name, email format and minimum password length. Account details persist across sign-ins. |
 | Login and logout | [Signed-in dashboard](dashboard.png) and [signed-out screen](logout.png) |
-| Email verification and recovery | [Verification code](verification.png) and [password reset](reset.png) |
+| Email verification and recovery | [Confirmation link](verification.png) and [password reset](reset.png) |
 | Personalised dashboard | [Maya's transfers](dashboard.png) with current storage and download counts |
 | File sharing | [Upload settings](upload.png), [share link](share.png), [receive request](receive.png) and [mobile download](download.png) |
 

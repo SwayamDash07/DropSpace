@@ -8,4 +8,4 @@
 <rect x="345" y="150" width="230" height="140" rx="14" fill="#305af0"/>
 <g text-anchor="middle" font-size="16"><g font-size="19" font-weight="bold"><text x="135" y="199">React browser</text><text x="808" y="108">Supabase Auth</text><text x="808" y="213">PostgreSQL</text><text x="808" y="318">Supabase Storage</text><text x="460" y="192" fill="white">Next.js API</text></g>
 <text x="135" y="230">Sender dashboard</text><text x="135" y="253">Guest link or QR</text><text x="290" y="209">HTTPS</text><g fill="white"><text x="460" y="223">Access checks</text><text x="460" y="246">ZIP and expiry logic</text></g>
-<text x="808" y="135">Accounts and email codes</text><text x="808" y="240">Ownership and link rules</text><text x="808" y="345">Private ZIP files</text></g></g></svg>
+<text x="808" y="135">Accounts and email links</text><text x="808" y="240">Ownership and link rules</text><text x="808" y="345">Private ZIP files</text></g></g></svg>
